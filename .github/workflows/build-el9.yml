@@ -19,10 +19,11 @@ jobs:
       - name: Install build tooling
         run: |
           set -euxo pipefail
-          dnf -y install epel-release
+          dnf -y install epel-release dnf-plugins-core
+          /usr/bin/crb enable
           dnf -y install \
-            rpm-build rpmdevtools rpmautospec dnf-plugins-core \
-            git curl unzip crudini systemd-rpm-macros
+            rpm-build rpmdevtools rpmautospec \
+            git unzip tar gzip which crudini systemd-rpm-macros
           # Official Deno binary — pgdev/deno COPR has no el9 chroot
           DENO_VERSION=2.9.9
           curl -fsSL -o /tmp/deno.zip \
