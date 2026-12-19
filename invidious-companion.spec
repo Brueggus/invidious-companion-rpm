@@ -1,12 +1,12 @@
 %global debug_package        %{nil}
 %global __strip              /usr/bin/true
 %global __objcopy            /usr/bin/true
-%global git_commit_sha       fcb0456ad5bdf8fdbb44257423a1f8246e38e925
-%global git_commit_timestamp 20261029000000
+%global git_commit_sha       2476628b772d7a91322fe0a903ce577ba830e289
+%global git_commit_timestamp 20261220000000
 
 
 Name:           invidious-companion
-Version:        0.1.20261029000000
+Version:        0.1.20261220000000
 Release:        %autorelease
 Summary:        Invidious companion for handling video streams - based on youtube.js
 License:        AGPLv3
