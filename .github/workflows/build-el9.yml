@@ -1,0 +1,58 @@
+name: Build RPM (el9)
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rpm-el9:
+    name: rocky-9-x86_64
+    runs-on: ubuntu-latest
+    container:
+      image: rockylinux:9
+    steps:
+      - name: Install build tooling
+        run: |
+          set -euxo pipefail
+          dnf -y install epel-release
+          dnf -y install \
+            rpm-build rpmdevtools rpmautospec dnf-plugins-core \
+            git curl unzip crudini systemd-rpm-macros
+          # Official Deno binary — pgdev/deno COPR has no el9 chroot
+          DENO_VERSION=2.9.9
+          curl -fsSL -o /tmp/deno.zip \
+            "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip"
+          unzip -o /tmp/deno.zip -d /usr/local/bin
+          chmod +x /usr/local/bin/deno
+          # Spec BuildRequires: deno-bin; toolchain installed above, rpmbuild uses --nodeps
+          deno --version
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build RPM
+        run: |
+          set -euxo pipefail
+          export PATH="/usr/local/bin:$PATH"
+          rpmdev-setuptree
+          spectool -g -R invidious-companion.spec
+          cp -a invidious-companion.env invidious-companion-service.preset "$(rpm --eval '%{_sourcedir}')/"
+          rpmbuild -bb --nodeps invidious-companion.spec
+          mkdir -p artifacts/rocky/9
+          cp -a "$(rpm --eval '%{_rpmdir}')"/. artifacts/rocky/9/
+          cp -a "$(rpm --eval '%{_srcrpmdir}')"/. artifacts/rocky/9/ || true
+          find artifacts -type f -name '*.rpm' -print
+
+      - name: Upload RPM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: invidious-companion-el9-x86_64
+          path: artifacts/**/*.rpm
+          if-no-files-found: error
