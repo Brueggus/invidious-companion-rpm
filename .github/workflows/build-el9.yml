@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: el9-latest-publish
+  cancel-in-progress: false
 
 jobs:
   rpm-el9:
@@ -50,6 +54,10 @@ jobs:
           cp -a "$(rpm --eval '%{_rpmdir}')"/. artifacts/rocky/9/
           cp -a "$(rpm --eval '%{_srcrpmdir}')"/. artifacts/rocky/9/ || true
           find artifacts -type f -name '*.rpm' -print
+          mkdir -p release-assets
+          find artifacts -type f -name 'invidious-companion-[0-9]*.x86_64.rpm' ! -name '*debug*' \
+            -exec cp -a {} release-assets/invidious-companion-el9.x86_64.rpm \;
+          test -s release-assets/invidious-companion-el9.x86_64.rpm
 
       - name: Upload RPM artifacts
         uses: actions/upload-artifact@v4
@@ -57,3 +65,16 @@ jobs:
           name: invidious-companion-el9-x86_64
           path: artifacts/**/*.rpm
           if-no-files-found: error
+
+      - name: Publish el9-latest release
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: el9-latest
+          name: el9 latest
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: release-assets/invidious-companion-el9.x86_64.rpm
+          body: |
+            Rolling Rocky/EL9 x86_64 RPM from `${{ github.sha }}`.
+            Install: `dnf install -y https://github.com/Brueggus/invidious-companion-rpm/releases/download/el9-latest/invidious-companion-el9.x86_64.rpm`

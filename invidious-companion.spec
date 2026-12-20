@@ -38,6 +38,7 @@ BuildRequires: systemd-rpm-macros
 
 %build
 deno compile \
+ --allow-all \
  --include ./src/lib/helpers/youtubePlayerReq.ts \
  --include ./src/lib/helpers/getFetchClient.ts \
  --output invidious_companion \
