@@ -34,8 +34,12 @@ jobs:
             /usr/bin/crb enable
           fi
           dnf -y install \
-            rpm-build rpmdevtools rpmautospec \
+            rpm-build rpmdevtools \
             git unzip tar gzip which crudini systemd-rpm-macros
+          # rpmautospec in EPEL8 conflicts with the el8 rpm stack; el8 uses static release/changelog below
+          if [ "${{ matrix.el }}" != "8" ]; then
+            dnf -y install rpmautospec
+          fi
           # Official Deno binary — pgdev/deno COPR has no el9 chroot
           DENO_VERSION=2.9.9
           curl -fsSL -o /tmp/deno.zip \
@@ -55,6 +59,12 @@ jobs:
           set -euxo pipefail
           export PATH="/usr/local/bin:$PATH"
           rpmdev-setuptree
+          if [ "${{ matrix.el }}" = "8" ]; then
+            # rpm 4.14 has no %autorelease/%autochangelog
+            sed -i -e 's/^Release:.*/Release:        1%{?dist}/' -e '/^%autochangelog/d' invidious-companion.spec
+            printf '* %s Alexander Bruegmann <mail@abruegmann.eu> - %s\n- Build from %s\n' \
+              "$(date -u +'%a %b %d %Y')" "${GITHUB_SHA::7}" "$GITHUB_SHA" >> invidious-companion.spec
+          fi
           spectool -g -R invidious-companion.spec
           cp -a invidious-companion.env invidious-companion-service.preset "$(rpm --eval '%{_sourcedir}')/"
           rpmbuild -bb --nodeps invidious-companion.spec
