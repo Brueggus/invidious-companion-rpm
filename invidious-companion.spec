@@ -37,11 +37,12 @@ BuildRequires: systemd-rpm-macros
 
 
 %build
-deno run compile \
-  --include ./src/lib/helpers/youtubePlayerReq.ts \
-  --include ./src/lib/helpers/getFetchClient.ts \
-  src/main.ts \
-  --_version_commit="%{git_commit_sha}"
+deno compile \
+ --include ./src/lib/helpers/youtubePlayerReq.ts \
+ --include ./src/lib/helpers/getFetchClient.ts \
+ --output invidious_companion \
+ src/main.ts \
+ --_version_commit="%{git_commit_sha}"
 
 
 %install
